@@ -15,6 +15,7 @@ An AI creative studio: AI video/music/image generation, browser video editing, A
 
 - Email/password + Google/GitHub OAuth login
 - Projects, assets, private media storage with signed URLs
+- Per-user media storage in a private GitHub repository on the user's own account
 - AI studios: video, music, image, animation, story, editor, clipper
 - AI text/image/speech/transcription/music/video job pipeline
 - Browser video editor and render/export/clip jobs via FFmpeg
@@ -140,6 +141,31 @@ MJA_SERVER_API_KEY=
 MJA_SERVER_TEXT_MODEL=claude-3-freecc-no-thinking/gemini/models/gemini-3-flash-preview
 ```
 
+## Media storage on the user's GitHub
+
+MJA Studio Pro is free, so media can live on each user's own GitHub account:
+
+1. The user signs in with GitHub, or connects GitHub in **Settings → Media storage**.
+2. The app requests the GitHub `repo` scope and stores the OAuth token encrypted with `APP_ENCRYPTION_KEY`.
+3. On the first upload or job result, the app creates a **private** repo named `mja-studio-media-<user>` on that user's account.
+4. Generated images, audio, video, renders, clips, and uploads are committed to that repo (one commit per asset).
+5. The app proxies private reads through `/api/media/...` with the existing signed URLs.
+
+Fallbacks and limits:
+
+- GitHub's contents API caps files at 100 MB; MJA caps GitHub storage at **70 MB** (base64 request overhead). Larger files stay on server storage and are marked in asset metadata.
+- If GitHub is not connected, storage stays local (`STORAGE_DIR`).
+- GitHub is not a CDN. For heavy production traffic, use object storage (S3/R2) instead.
+
+### OAuth app callbacks
+
+Create OAuth apps and set these callback URLs:
+
+- Google: `${APP_URL}/api/auth/oauth/google/callback`
+- GitHub: `${APP_URL}/api/auth/oauth/github/callback`
+
+GitHub requests `repo read:user user:email` so it can create the private media repo. Google requests `openid email profile` for login only.
+
 ## Jobs and worker
 
 - Jobs are stored in `generation_jobs` and processed by `src/worker.ts`.
@@ -188,3 +214,5 @@ pnpm run test
 - Legacy subscription/credit tables remain but do not gate jobs.
 - YouTube, email delivery, and full FFmpeg render flows require real credentials/environment verification.
 - `mja-server` success depends on its upstream provider quota/model availability.
+- GitHub media storage is capped at 70 MB per file and each read goes through the GitHub API; it is not a CDN.
+- Users who registered by email must connect GitHub in Settings before their media is stored on GitHub.

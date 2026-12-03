@@ -62,6 +62,18 @@ export default function RegisterPage() {
               {error ? <p className="text-sm text-danger">{error}</p> : null}
               <Button type="submit" className="w-full" loading={loading}>Create account</Button>
             </form>
+            <div className="mt-6 border-t border-border pt-5">
+              <p className="mb-3 text-center text-xs text-muted">Or continue with</p>
+              <div className="grid grid-cols-2 gap-3">
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth endpoints redirect off-site */}
+                <a href="/api/auth/oauth/google" className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-bg-soft text-sm hover:bg-panel-2">Google</a>
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth endpoints redirect off-site */}
+                <a href="/api/auth/oauth/github" className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-bg-soft text-sm hover:bg-panel-2">GitHub</a>
+              </div>
+              <p className="mt-3 text-center text-xs text-muted">
+                GitHub sign-up also creates a private repo for your media.
+              </p>
+            </div>
             <p className="mt-5 text-center text-sm text-muted">
               Already have an account? <Link href="/login" className="text-accent hover:underline">Sign in</Link>
             </p>

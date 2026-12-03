@@ -35,7 +35,7 @@ export async function persistAsset(input: PersistAssetInput): Promise<Asset> {
   const id = randomUUID();
   const ext = extensionForMime(input.mimeType);
   const storageKey = `${input.userId}/${id}.${ext}`;
-  await saveObject(storageKey, input.data);
+  const stored = await saveObject(storageKey, input.data);
 
   const [asset] = await db
     .insert(assets)
@@ -50,7 +50,11 @@ export async function persistAsset(input: PersistAssetInput): Promise<Asset> {
       storageKey,
       source: input.source ?? "upload",
       provider: input.provider ?? null,
-      metadata: input.metadata ?? {},
+      metadata: {
+        ...(input.metadata ?? {}),
+        storage: stored.storage,
+        ...(stored.fallbackReason ? { storageFallbackReason: stored.fallbackReason } : {}),
+      },
     })
     .returning();
 

@@ -33,9 +33,19 @@ export async function runMigrations() {
     `CREATE TABLE IF NOT EXISTS oauth_accounts (
       id uuid PRIMARY KEY DEFAULT (md5(random()::text || clock_timestamp()::text)::uuid),
       user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      provider text NOT NULL, provider_account_id text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+      provider text NOT NULL, provider_account_id text NOT NULL,
+      account_login text, access_token_enc text, refresh_token_enc text, scope text,
+      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
     )`,
+    `ALTER TABLE oauth_accounts ADD COLUMN IF NOT EXISTS account_login text`,
+    `ALTER TABLE oauth_accounts ADD COLUMN IF NOT EXISTS access_token_enc text`,
+    `ALTER TABLE oauth_accounts ADD COLUMN IF NOT EXISTS refresh_token_enc text`,
+    `ALTER TABLE oauth_accounts ADD COLUMN IF NOT EXISTS scope text`,
+    `ALTER TABLE oauth_accounts ADD COLUMN IF NOT EXISTS metadata jsonb NOT NULL DEFAULT '{}'::jsonb`,
+    `ALTER TABLE oauth_accounts ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now()`,
     `CREATE UNIQUE INDEX IF NOT EXISTS oauth_provider_account_unique ON oauth_accounts(provider, provider_account_id)`,
+    `CREATE INDEX IF NOT EXISTS oauth_user_provider_idx ON oauth_accounts(user_id, provider)`,
     `CREATE TABLE IF NOT EXISTS user_ai_providers (
       id uuid PRIMARY KEY DEFAULT (md5(random()::text || clock_timestamp()::text)::uuid),
       user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -5,6 +5,13 @@ import { Field, Input } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 
 type AiProvider = { id: string; kind: string; label: string; baseUrl?: string | null; textModel?: string | null; isDefault: boolean; hasKey: boolean };
+type StorageStatus = {
+  connected: boolean;
+  login: string | null;
+  scope?: string | null;
+  repo: { owner: string; name: string; branch: string } | null;
+  maxFileMb?: number;
+};
 
 const KIND_OPTIONS = [
   { value: "google_gemini", label: "Google Gemini (Google login)", hint: "Used when you log in with Google. Get a key from Google AI Studio." },
@@ -32,6 +39,11 @@ export default function SettingsPage() {
   const [aiError, setAiError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
 
+  const [storage, setStorage] = useState<StorageStatus | null>(null);
+  const [storageMsg, setStorageMsg] = useState("");
+  const [storageError, setStorageError] = useState("");
+  const [storageLoading, setStorageLoading] = useState(false);
+
   async function loadProviders() {
     try {
       const r = await fetch("/api/settings/ai-providers");
@@ -41,6 +53,37 @@ export default function SettingsPage() {
       // ignore
     }
   }
+
+  async function createMediaRepo() {
+    setStorageLoading(true); setStorageMsg(""); setStorageError("");
+    try {
+      const r = await fetch("/api/settings/storage", { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Could not create the GitHub media repository.");
+      setStorage(d.github || null);
+      setStorageMsg("Private GitHub media repository is ready.");
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : "Could not create the GitHub media repository.");
+    } finally {
+      setStorageLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    // OAuth "connect GitHub" returns here with a status message. Defer the
+    // state update so it happens after the effect body (avoids cascading renders).
+    const params = new URLSearchParams(window.location.search);
+    const storageParam = params.get("storage");
+    if (!storageParam) return;
+    const message = params.get("msg");
+    queueMicrotask(() => {
+      if (storageParam === "connected") {
+        setStorageMsg("GitHub connected. Your media will be stored in a private repo on your account.");
+      } else if (storageParam === "error") {
+        setStorageError(message || "Could not connect GitHub storage.");
+      }
+    });
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -59,6 +102,13 @@ export default function SettingsPage() {
         const r = await fetch("/api/settings/ai-providers");
         const d = await r.json().catch(() => ({}));
         if (r.ok) setProviders(d.providers || []);
+      } catch {
+        // ignore
+      }
+      try {
+        const r = await fetch("/api/settings/storage");
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) setStorage(d.github || null);
       } catch {
         // ignore
       }
@@ -123,6 +173,52 @@ export default function SettingsPage() {
       <div><h1 className="text-2xl font-semibold text-white">Account Settings</h1><p className="text-sm text-muted">Manage your profile, AI providers, security, and data.</p></div>
       {msg ? <p className="text-sm text-success">{msg}</p> : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Media storage (your GitHub)</CardTitle>
+          <CardDescription>
+            New uploads and job results are stored in a <strong>private GitHub repository on your own account</strong>. No shared storage bill.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {storageMsg ? <p className="text-sm text-success">{storageMsg}</p> : null}
+          {storageError ? <p className="text-sm text-danger">{storageError}</p> : null}
+          {!storage ? (
+            <p className="text-sm text-muted">Loading storage status…</p>
+          ) : storage.connected ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted">
+                Connected as <span className="text-white">@{storage.login ?? "GitHub user"}</span>.
+                {storage.repo ? (
+                  <> Media repo: <a className="text-accent hover:underline" href={`https://github.com/${storage.repo.owner}/${storage.repo.name}`} target="_blank" rel="noreferrer">{storage.repo.owner}/{storage.repo.name}</a> ({storage.repo.branch}).</>
+                ) : (
+                  <> A private media repo is created automatically on your first upload/job.</>
+                )}
+              </p>
+              <p className="text-xs text-muted">
+                GitHub contents storage supports files up to {storage.maxFileMb ?? 70} MB. Larger files stay on server storage.
+              </p>
+              <Button variant="secondary" onClick={createMediaRepo} loading={storageLoading}>
+                {storage.repo ? "Re-check media repo" : "Create private media repo now"}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-muted">
+                Connect GitHub to create a private repo for your media. You can also sign in with GitHub, which requests this access automatically.
+              </p>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth endpoint redirects off-site */}
+              <a
+                href="/api/auth/oauth/github?intent=connect&next=/settings"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-bg-soft px-4 text-sm hover:bg-panel-2"
+              >
+                Connect GitHub storage
+              </a>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card><CardHeader><CardTitle>AI Providers (Bring your own key)</CardTitle><CardDescription>Free app. Connect your own AI key. If you log in with Google, your Google Gemini key is preferred; GitHub login prefers GitHub Models key. Keys are encrypted at rest.</CardDescription></CardHeader>
       <CardContent className="space-y-4">

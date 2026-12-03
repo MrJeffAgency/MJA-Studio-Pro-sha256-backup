@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { promises as fs } from "node:fs";
 import path from "node:path";
-import { resolveObjectPath, isValidKey, verifyMediaSignature } from "@/lib/storage";
+import { readObject, isValidKey, verifyMediaSignature } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -27,9 +26,9 @@ export async function GET(request: Request, ctx: Ctx) {
     return NextResponse.json({ error: "Invalid or expired media URL." }, { status: 403 });
   }
   try {
-    const full = resolveObjectPath(key);
-    const data = await fs.readFile(full);
-    return new NextResponse(data, {
+    const data = await readObject(key);
+    const body = new Uint8Array(data);
+    return new NextResponse(body, {
       headers: {
         "Content-Type": contentTypeFor(key),
         "Content-Length": String(data.byteLength),

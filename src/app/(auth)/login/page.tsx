@@ -11,9 +11,10 @@ function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
   const next = search.get("next") || "/dashboard";
+  const oauthError = search.get("error");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(oauthError || "");
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
@@ -67,7 +68,9 @@ function LoginForm() {
             <div className="mt-6 border-t border-border pt-5">
               <p className="mb-3 text-center text-xs text-muted">Or continue with</p>
               <div className="grid grid-cols-2 gap-3">
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth endpoints redirect off-site */}
                 <a href="/api/auth/oauth/google" className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-bg-soft text-sm hover:bg-panel-2">Google</a>
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth endpoints redirect off-site */}
                 <a href="/api/auth/oauth/github" className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-bg-soft text-sm hover:bg-panel-2">GitHub</a>
               </div>
             </div>

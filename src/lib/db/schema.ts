@@ -72,9 +72,18 @@ export const oauthAccounts = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(), // google | github
     providerAccountId: text("provider_account_id").notNull(),
+    accountLogin: text("account_login"),
+    accessTokenEnc: text("access_token_enc"),
+    refreshTokenEnc: text("refresh_token_enc"),
+    scope: text("scope"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("oauth_provider_account_unique").on(t.provider, t.providerAccountId)],
+  (t) => [
+    uniqueIndex("oauth_provider_account_unique").on(t.provider, t.providerAccountId),
+    index("oauth_user_provider_idx").on(t.userId, t.provider),
+  ],
 );
 
 /** User-linked AI provider keys (encrypted at rest). Platform is free; users may bring their own AI. */
