@@ -78,6 +78,8 @@ pnpm run dev
 # or: pnpm run build && pnpm start
 ```
 
+The `build` script uses `next build --webpack`. Turbopack can fail with `Invalid symlink: Invalid argument (os error 22)` in some sandboxed/container filesystems; webpack avoids that.
+
 Worker (required for AI/render/automation jobs):
 
 ```bash
